@@ -4,7 +4,7 @@
  * 一律 aria-hidden；需要文字說明時寫在旁邊的文字或按鈕的 aria-label。
  */
 interface Props {
-  name: 'play' | 'mail' | 'external' | 'arrow';
+  name: 'play' | 'mail' | 'external' | 'arrow' | 'check' | 'download';
   size?: number;
   class?: string;
 }
@@ -22,6 +22,16 @@ const { name, size = 16, class: className } = Astro.props;
   {
     name === 'external' && (
       <path d="M9 6h9v9M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+    )
+  }
+  {
+    name === 'check' && (
+      <path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+    )
+  }
+  {
+    name === 'download' && (
+      <path d="M12 4v11M7 10l5 5 5-5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
     )
   }
   {

@@ -14,6 +14,8 @@ import { SERVICES, PROCESS } from '../src/data/services.mjs';
 import { SERVICES_JA, PROCESS_JA } from '../src/data/services.ja.mjs';
 import { CLIENTS } from '../src/data/clients.mjs';
 import { COURSES } from '../src/data/courses.mjs';
+import { BRIEF } from '../src/data/brief.mjs';
+import { BRIEF_JA } from '../src/data/brief.ja.mjs';
 import { ZH } from '../src/i18n/zh-Hant.mjs';
 import { JA, AWARDS_JA } from '../src/i18n/ja.mjs';
 
@@ -208,6 +210,53 @@ for (const s of SERVICES_JA) {
 }
 if (PROCESS_JA.map((p) => p.no).join() !== PROCESS.map((p) => p.no).join()) {
   errors.push('services.ja.mjs：PROCESS_JA 的步驟與 PROCESS 不同');
+}
+
+/* 需求單產生器（/tools/brief/）：兩個語言的類型、區塊、題目要對得上；沒標 local 的題目選項 id 也要相同 */
+function checkBrief(def, file) {
+  for (const kind of def.kinds) {
+    if (!kind.name || !kind.summary) err(file, `類型「${kind.id}」缺少 name 或 summary`);
+    const qids = new Set();
+    for (const group of kind.groups) {
+      if (!group.label) err(file, `「${kind.id}/${group.id}」缺少 label`);
+      for (const q of group.questions) {
+        if (qids.has(q.id)) err(file, `「${kind.id}」的題目 id「${q.id}」重複`);
+        qids.add(q.id);
+        if (!q.label) err(file, `「${kind.id}/${q.id}」缺少 label`);
+        if (q.options.length < 2) err(file, `「${kind.id}/${q.id}」少於兩個選項`);
+        const oids = new Set();
+        for (const o of q.options) {
+          if (oids.has(o.id)) err(file, `「${kind.id}/${q.id}」的選項 id「${o.id}」重複`);
+          oids.add(o.id);
+          if (!o.label) err(file, `「${kind.id}/${q.id}/${o.id}」缺少 label`);
+          if (o.exclusive && !q.multi) err(file, `「${kind.id}/${q.id}」是單選題，選項不需要 exclusive`);
+        }
+      }
+    }
+  }
+}
+checkBrief(BRIEF, 'data/brief.mjs');
+checkBrief(BRIEF_JA, 'data/brief.ja.mjs');
+const ids = (arr) => arr.map((x) => x.id).join();
+if (ids(BRIEF_JA.kinds) !== ids(BRIEF.kinds)) errors.push('brief.ja.mjs：類型的 id 或順序與 brief.mjs 不同');
+for (const kind of BRIEF.kinds) {
+  const kindJa = BRIEF_JA.kinds.find((k) => k.id === kind.id);
+  if (!kindJa) continue;
+  if (ids(kindJa.groups) !== ids(kind.groups)) errors.push(`brief.ja.mjs：「${kind.id}」的區塊與 brief.mjs 不同`);
+  for (const group of kind.groups) {
+    const groupJa = kindJa.groups.find((g) => g.id === group.id);
+    if (!groupJa) continue;
+    if (ids(groupJa.questions) !== ids(group.questions)) errors.push(`brief.ja.mjs：「${kind.id}/${group.id}」的題目與 brief.mjs 不同`);
+    for (const q of group.questions) {
+      const qJa = groupJa.questions.find((x) => x.id === q.id);
+      if (!qJa) continue;
+      if (Boolean(q.multi) !== Boolean(qJa.multi)) errors.push(`brief.ja.mjs：「${kind.id}/${q.id}」的單複選與 brief.mjs 不同`);
+      if (Boolean(q.local) !== Boolean(qJa.local)) errors.push(`brief.ja.mjs：「${kind.id}/${q.id}」的 local 與 brief.mjs 不同`);
+      if (!q.local && ids(q.options).split(',').sort().join() !== ids(qJa.options).split(',').sort().join()) {
+        errors.push(`brief.ja.mjs：「${kind.id}/${q.id}」的選項與 brief.mjs 不同（要各語言自訂選項請兩邊都標 local）`);
+      }
+    }
+  }
 }
 
 /* 獎項：中文的賽事名、名次與照片標籤要有日文（沒有的話日文頁顯示原文） */

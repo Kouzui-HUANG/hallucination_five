@@ -55,6 +55,7 @@ const JA_PAGES = [
   /^\/privacy\/$/,
   /^\/process\/script\/$/,
   /^\/process\/design\/$/,
+  /^\/tools\/brief\/$/,
 ];
 
 export function hasJa(path: string): boolean {
@@ -81,6 +82,8 @@ export function routesFor(lang: Lang) {
     process: (slug: string) => (hasJa(`/process/${slug}/`) ? L(`/process/${slug}/`) : href(`/process/${slug}/`)),
     contact: (service?: string) => (service ? `${L('/contact/')}?service=${service}` : L('/contact/')),
     privacy: () => L('/privacy/'),
+    /** 工具頁（/tools/<slug>/），一律有日文版 */
+    tool: (slug: string) => L(`/tools/${slug}/`),
   };
 }
 
@@ -98,6 +101,7 @@ export function absRoutesFor(lang: Lang) {
     process: (slug: string) => (hasJa(`/process/${slug}/`) ? A(`/process/${slug}/`) : absUrl(`/process/${slug}/`)),
     contact: () => A('/contact/'),
     privacy: () => A('/privacy/'),
+    tool: (slug: string) => A(`/tools/${slug}/`),
   };
 }
 

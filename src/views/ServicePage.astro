@@ -17,6 +17,7 @@ import { COURSES } from '../data/courses.mjs';
 import { getSiteData } from '../data/queries';
 import { SITE, absRoutes as absIds } from '../data/site';
 import { LANG_META, absRoutesFor, langOf, routesFor, t } from '../i18n';
+import { BRIEF } from '../data/brief.mjs';
 
 interface Props {
   /** 服務 slug（繁中與日文共用） */
@@ -27,6 +28,8 @@ const lang = langOf(Astro.url);
 const dict = t(lang);
 const copy = dict.service;
 const routes = routesFor(lang);
+/* 有需求單分支的服務（商業影片、短劇與影集）：CTA 旁多一個「先整理需求單」 */
+const BRIEF_KINDS: string[] = BRIEF.kinds.map((k) => k.id);
 const absRoutes = absRoutesFor(lang);
 const list: Service[] = lang === 'ja' ? SERVICES_JA : SERVICES;
 const service = list.find((s) => s.slug === Astro.props.slug)!;
@@ -201,7 +204,10 @@ const faqSchema = {
     </div>
   </section>
 
-  <CtaBand service={service.slug} />
+  <CtaBand
+    service={service.slug}
+    secondary={BRIEF_KINDS.includes(service.slug) ? { label: copy.briefCta, href: `${routes.tool('brief')}?kind=${service.slug}` } : undefined}
+  />
 </BaseLayout>
 
 <style>

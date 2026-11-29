@@ -36,7 +36,7 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 
 ### 頁面
 
-建置後共 41 個頁面加上 404（繁中 27 頁、日文 14 頁）：
+建置後共 43 個頁面加上 404（繁中 28 頁、日文 15 頁）：
 
 | 路由 | 內容 |
 |---|---|
@@ -52,12 +52,13 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 | `/team/<slug>/` | 創辦人頁：數字、專長、時間軸、作品與獲獎（2 頁） |
 | `/contact/` | 洽詢：依服務分類的 Email 範本（預填主旨與欄位）；`?service=<slug>` 會把該服務排在第一個 |
 | `/privacy/` | 隱私權政策（本站不用分析工具、不設追蹤 cookie） |
+| `/tools/brief/` | 影片製作需求單產生器（有日文版，日文名「ヒアリングシート作成ツール」）：按鈕選出用途、平台、片長、預算等條件，直接下載 Word（.docx）。分商業影片與短劇兩條分支，文件是中立範本（不寫給幻五，頁尾一行署名加網址）。題目在 `src/data/brief.mjs`／`brief.ja.mjs`，Word 檔由 `src/lib/brief.mjs` → `src/lib/docx.mjs` 在瀏覽器裡產生（沒有套件、不上傳任何資料）；`blank-commercial.docx`、`blank-series.docx` 是 build 時產出的空白版。服務頁（商業、短劇）的 CTA、聯絡頁與頁尾有入口。規劃在 [docs/plans/2026-11-29-brief-builder.md](docs/plans/2026-11-29-brief-builder.md) |
 
 主選單只有四項：作品／服務／關於／聯絡。課程不放主選單，放在服務底下。
 
 ### 日文版（`/ja/`）
 
-`/ja/`、`/ja/works/`、`/ja/services/`、`/ja/services/<slug>/`、`/ja/process/script/`、`/ja/process/design/`、`/ja/about/`、`/ja/team/<slug>/`、`/ja/contact/`、`/ja/privacy/`，共 14 頁（設計文件 §2-1）。
+`/ja/`、`/ja/works/`、`/ja/services/`、`/ja/services/<slug>/`、`/ja/process/script/`、`/ja/process/design/`、`/ja/about/`、`/ja/team/<slug>/`、`/ja/contact/`、`/ja/privacy/`、`/ja/tools/brief/`，共 15 頁（設計文件 §2-1）。
 
 **2026-11-16 起，新增的頁面與內容一律同時做日文版**：版面寫成 `src/views/` 的共用 view，字串放進 `zh-Hant.mjs` 與 `ja.mjs` 的同一個鍵（`npm run check` 會擋缺漏），再在 `src/i18n/index.ts` 的 `JA_PAGES` 登記路徑。
 
@@ -202,11 +203,13 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
     │   ├── site.ts                # 站名、信箱、社群、公司登記資料、路由 helper、主選單
     │   ├── services.mjs           # 四項服務、交付內容、FAQ、製作流程
     │   ├── services.ja.mjs        # 同上的日文版
+    │   ├── brief.mjs              # 需求單產生器的題目與選項（brief.ja.mjs 是日文版，check 會比對結構）
     │   ├── courses.mjs            # 課程
     │   ├── clients.mjs            # 合作夥伴
     │   ├── categories.ts          # 作品類別（受控詞彙）
     │   ├── queries.ts             # 頁面唯一的資料入口
     │   └── llms-pages.mjs         # llms.txt 頁面清單
+    ├── lib/                       # 不碰 DOM 的模組：docx.mjs（最小的 Word 產生器）、brief.mjs（需求單內容）
     ├── components/                # WorkCard、DevCard、VideoFacade、AwardsList…
     ├── layouts/BaseLayout.astro   # <head>、全站 JSON-LD、hreflang、header、footer、語言切換
     ├── views/                     # 頁面內容與版面（繁中、日文共用）

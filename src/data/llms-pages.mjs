@@ -112,6 +112,16 @@ export const SECTIONS = [
       },
     ],
   },
+  {
+    heading: '工具',
+    pages: [
+      {
+        path: '/tools/brief/',
+        title: '影片製作需求單產生器',
+        note: '委託影片製作前，用按鈕選出用途、平台、片長、預算與時程，直接下載 Word 需求單（商業影片與短劇）；中立範本，可交給任何製作公司報價',
+      },
+    ],
+  },
   ...(idx.team.length
     ? [
         {
@@ -142,6 +152,12 @@ export const SECTIONS = [
         path: '/ja/process/design/',
         title: 'キャラクターアセット',
         note: 'キャラクターアセットは一枚の画像ではない：写真をもとに人物の3Dモデルを作り、モデルから多角度の設定画と映像を作るワークフロー。横顔の輪郭の実測つき（平均偏差 0.98 mm から 0.58 mm）',
+        optional: true,
+      },
+      {
+        path: '/ja/tools/brief/',
+        title: '動画制作ヒアリングシート作成ツール',
+        note: '用途、配信先、尺、予算、スケジュールをボタンで選ぶだけで、Word形式のヒアリングシートをダウンロードできる無料ツール（商業映像とショートドラマ）',
         optional: true,
       },
       { path: '/ja/about/', title: '幻五映像について', note: '沿革、社名の由来、会社情報', optional: true },

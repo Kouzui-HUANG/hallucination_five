@@ -1,0 +1,823 @@
+---
+/**
+ * 影片需求單產生器（/tools/brief/ 與 /ja/tools/brief/ 共用）。規劃見 docs/plans/2026-11-29-brief-builder.md
+ * 頁首 → 產生器（類型、四個區塊的按鈕題目｜右側：進度、輸出按鈕、文件預覽）→ 怎麼用 → 需求單要寫什麼 → 常見問題 → CTA
+ *
+ * 題目在 data/brief.mjs／brief.ja.mjs，字串在 i18n 的 brief。題目與按鈕都直接寫在 HTML 裡（沒有 JS 也看得到內容，
+ * 兩種類型都顯示）；script 只負責切換選取狀態、更新預覽、產生 Word（lib/brief.mjs → lib/docx.mjs）與 mailto。
+ * 選項不存任何地方（不用 cookie 與 localStorage），跟隱私權頁一致。
+ * 文件是中立範本：不寫「致幻五」，頁尾一行署名加網址（規劃 §1）。
+ * schema：WebApplication ＋ FAQPage
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import SectionHead from '../components/SectionHead.astro';
+import CtaBand from '../components/CtaBand.astro';
+import Icon from '../components/Icon.astro';
+import { BRIEF } from '../data/brief.mjs';
+import { BRIEF_JA } from '../data/brief.ja.mjs';
+import { filenameOf } from '../lib/brief.mjs';
+import { SITE, absRoutes as siteIds } from '../data/site';
+import { LANG_META, absRoutesFor, langOf, routesFor, t } from '../i18n';
+
+const PUBLISHED = '2026-11-29';
+const DEFAULT_KIND = 'commercial';
+
+const lang = langOf(Astro.url);
+const dict = t(lang);
+const copy = dict.brief;
+const def = lang === 'ja' ? BRIEF_JA : BRIEF;
+const routes = routesFor(lang);
+const pageUrl = absRoutesFor(lang).tool('brief');
+const pagePath = routes.tool('brief');
+
+/* 交給 script 的資料（JSON）：題目、Word 檔的字串、介面字串 */
+const config = {
+  lang,
+  def,
+  doc: copy.doc,
+  ui: {
+    progress: copy.progress,
+    empty: copy.empty,
+    copy: copy.copy,
+    copied: copy.copied,
+    copyFailed: copy.copyFailed,
+    mailSubject: copy.mailSubject,
+    mailIntro: copy.mailIntro,
+    mailFields: copy.mailFields,
+  },
+  email: SITE.email,
+  footerUrl: pageUrl,
+  defaultKind: DEFAULT_KIND,
+};
+
+const schemas = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    '@id': `${pageUrl}#app`,
+    name: copy.title,
+    url: pageUrl,
+    description: copy.description,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: 0, priceCurrency: lang === 'ja' ? 'JPY' : 'TWD' },
+    inLanguage: LANG_META[lang].hreflang,
+    datePublished: PUBLISHED,
+    isPartOf: { '@id': siteIds.websiteId() },
+    publisher: { '@id': siteIds.organizationId() },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    inLanguage: LANG_META[lang].hreflang,
+    mainEntity: copy.faq.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a },
+    })),
+  },
+];
+---
+
+<BaseLayout
+  title={copy.title}
+  seoTitle={copy.seoTitle}
+  description={copy.description}
+  schemas={schemas}
+  breadcrumbs={[{ name: copy.title, item: pageUrl }]}
+>
+  <PageHead title={copy.title} meta={copy.meta} lead={copy.lead} crumbs={[{ label: copy.title }]} />
+
+  <section class="section" aria-labelledby="builder-title">
+    <div class="container">
+      <SectionHead title={copy.builderTitle} id="builder-title" />
+      <noscript><p class="noscript">{copy.noscript}</p></noscript>
+
+      <div class="builder" data-brief>
+        <div class="builder__form">
+          <div class="kinds" role="group" aria-labelledby="kind-legend">
+            <p class="q__label" id="kind-legend">{copy.kindLegend}</p>
+            <div class="kinds__opts">
+              {
+                def.kinds.map((k) => (
+                  <button type="button" class="kind" data-kind={k.id} aria-pressed={k.id === DEFAULT_KIND ? 'true' : 'false'}>
+                    <span class="kind__name">{k.name}</span>
+                    <span class="kind__sum">{k.summary}</span>
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+
+          {
+            def.kinds.map((k) => (
+              <div class="panel" data-panel={k.id}>
+                <p class="panel__name label">{k.name}</p>
+                {k.groups.map((g) => (
+                  <section class="group" aria-labelledby={`g-${k.id}-${g.id}`}>
+                    <h3 class="group__title" id={`g-${k.id}-${g.id}`}>
+                      {g.label}
+                    </h3>
+                    {g.questions.map((q) => (
+                      <div class="q" role="group" aria-labelledby={`q-${k.id}-${q.id}`}>
+                        <p class="q__head">
+                          <span class="q__label" id={`q-${k.id}-${q.id}`}>
+                            {q.label}
+                          </span>
+                          <span class="label">{q.multi ? copy.multi : copy.single}</span>
+                        </p>
+                        <div class="chips">
+                          {q.options.map((o) => (
+                            <button type="button" class="chip" data-q={q.id} data-o={o.id} aria-pressed="false">
+                              <Icon name="check" size={14} />
+                              <span>{o.label}</span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </section>
+                ))}
+              </div>
+            ))
+          }
+        </div>
+
+        <aside class="builder__side" aria-labelledby="preview-title">
+          <div class="side">
+            <div class="side__tools" data-tools hidden>
+              <p class="side__progress" data-progress aria-live="polite"></p>
+              <button type="button" class="btn btn--accent btn--lg side__download" data-download>
+                <Icon name="download" size={18} />
+                {copy.download}
+              </button>
+              <div class="side__row">
+                <a class="btn btn--ghost btn--sm" data-mail href={`mailto:${SITE.email}`}>
+                  <Icon name="mail" size={16} />
+                  {copy.mail}
+                </a>
+                <button type="button" class="btn btn--ghost btn--sm" data-copy>{copy.copy}</button>
+              </div>
+              <p class="side__note side__note--warn" data-inapp hidden>{copy.inAppNote}</p>
+              <p class="side__note">{copy.mailNote}</p>
+
+              <div class="preview">
+                <div class="preview__head">
+                  <p class="preview__title" id="preview-title">{copy.previewTitle}</p>
+                  <button type="button" class="preview__reset" data-reset>{copy.reset}</button>
+                </div>
+                <div class="preview__doc" data-preview></div>
+              </div>
+            </div>
+
+            <p class="side__note">{copy.privacyNote}</p>
+            <p class="side__note">
+              {copy.blankLead}
+              {
+                def.kinds.map((k, i) => (
+                  <>
+                    {i > 0 && '、'}
+                    <a href={`${pagePath}blank-${k.id}.docx`} download={filenameOf(copy.doc, k.id, '')}>
+                      {copy.blankLinks[k.id as keyof typeof copy.blankLinks]}
+                    </a>
+                  </>
+                ))
+              }
+            </p>
+          </div>
+        </aside>
+
+        <!-- 手機與平板：題目很長、下載鈕在最下面，捲動題目時在畫面底部顯示進度與下載鈕 -->
+        <div class="dock" data-dock hidden>
+          <span class="dock__progress" data-progress-short></span>
+          <button type="button" class="btn btn--accent btn--sm" data-download>
+            <Icon name="download" size={16} />
+            {copy.download}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="how-title">
+    <div class="container">
+      <SectionHead title={copy.howTitle} id="how-title" />
+      <ol class="how">
+        {
+          copy.how.map((h) => (
+            <li class="how__item">
+              <h3 class="how__label">{h.label}</h3>
+              <p class="how__text">{h.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="why-title">
+    <div class="container">
+      <SectionHead title={copy.whyTitle} id="why-title" />
+      <ul class="why">
+        {
+          copy.why.map((w) => (
+            <li class="why__item">
+              <h3 class="why__label">{w.label}</h3>
+              <p class="why__text">{w.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="faq-title">
+    <div class="container">
+      <SectionHead title={copy.faqTitle} id="faq-title" />
+      <div class="faq">
+        {
+          copy.faq.map((f) => (
+            <div class="faq__item">
+              <h3 class="faq__q">{f.q}</h3>
+              <p class="faq__a">{f.a}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <CtaBand />
+
+  <script type="application/json" id="brief-config" set:html={JSON.stringify(config).replace(/</g, '\\u003c')} />
+</BaseLayout>
+
+<style>
+  .noscript {
+    margin-bottom: var(--space-xl);
+    color: var(--text-soft);
+  }
+
+  .builder {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    gap: var(--space-2xl);
+    align-items: start;
+  }
+
+  /* ── 類型 ── */
+  .kinds__opts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+    margin-top: var(--space-sm);
+  }
+  .kind {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2xs);
+    padding: var(--space-md) 20px;
+    font: inherit;
+    text-align: left;
+    color: var(--text-soft);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-short),
+      background-color var(--dur-short);
+  }
+  .kind:hover {
+    border-color: var(--text-a35);
+  }
+  .kind[aria-pressed='true'] {
+    border-color: var(--text);
+    background: var(--bg-raised-2);
+  }
+  .kind__name {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .kind__sum {
+    font-size: var(--text-xs);
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  /* ── 題目 ── */
+  .panel {
+    margin-top: var(--space-xl);
+  }
+  /* 沒有 JS 時兩種類型都顯示，用類型名稱分開；有 JS 時只顯示選到的那一種，名稱就不需要了 */
+  .panel__name {
+    margin-bottom: var(--space-sm);
+  }
+  :global([data-brief].is-ready) .panel__name {
+    display: none;
+  }
+  .group {
+    padding: var(--space-lg) 0 var(--space-xl);
+    border-top: 1px solid var(--line);
+  }
+  .group__title {
+    margin-bottom: var(--space-md);
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .q + .q {
+    margin-top: var(--space-lg);
+  }
+  .q__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-sm);
+    margin-bottom: var(--space-xs);
+  }
+  .q__label {
+    font-weight: 600;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 44px;
+    padding: var(--space-xs) var(--space-md);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1.4;
+    text-align: left;
+    color: var(--text-soft);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    cursor: pointer;
+    transition:
+      border-color var(--dur-short),
+      background-color var(--dur-short),
+      color var(--dur-short);
+  }
+  .chip:hover {
+    border-color: var(--text-a35);
+    color: var(--text);
+  }
+  .chip[aria-pressed='true'] {
+    border-color: var(--text);
+    background: var(--bg-raised-2);
+    color: var(--text);
+  }
+  /* 選取時才出現勾號（不只靠框線與底色分辨） */
+  .chip :global(.icon) {
+    display: none;
+  }
+  .chip[aria-pressed='true'] :global(.icon) {
+    display: block;
+  }
+
+  /* ── 右側：輸出與預覽 ── */
+  /* sticky 要放在 grid item（aside）本身：放在裡面那層的話，aside 只有內容高，沒有空間可以黏住 */
+  .builder__side {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-lg));
+    max-height: calc(100vh - var(--header-h) - var(--space-xl));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .side {
+    display: grid;
+    gap: var(--space-md);
+  }
+  .side__tools {
+    display: grid;
+    gap: var(--space-sm);
+  }
+  .side__progress {
+    font-size: var(--text-sm);
+    color: var(--text-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .side__download {
+    width: 100%;
+  }
+  .side__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+  }
+  .side__row .btn {
+    flex: 1 1 auto;
+  }
+  .side__note {
+    font-size: var(--text-xs);
+    line-height: 1.7;
+    color: var(--muted);
+  }
+  .side__note--warn {
+    color: var(--text-soft);
+  }
+  .side__note a {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--text-a35);
+    text-underline-offset: 4px;
+  }
+  .side__note a:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  .preview {
+    margin-top: var(--space-sm);
+    padding: var(--space-md) 20px 20px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+  }
+  .preview__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-xs);
+  }
+  .preview__title {
+    font-size: var(--text-xs);
+    color: var(--muted);
+  }
+  .preview__reset {
+    padding: var(--space-xs) 0;
+    font: inherit;
+    font-size: var(--text-xs);
+    color: var(--muted);
+    background: none;
+    border: 0;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: var(--text-a35);
+    text-underline-offset: 4px;
+  }
+  .preview__reset:hover {
+    color: var(--text);
+  }
+  /* 預覽是 script 產生的，沒有 build 時插入的 <wbr>；這裡改回一般斷行，長的選項才不會撐破欄寬 */
+  .preview__doc {
+    word-break: normal;
+  }
+  .preview__doc :global(.pv-title) {
+    margin-bottom: var(--space-sm);
+    font-size: 17px;
+    font-weight: 600;
+  }
+  .preview__doc :global(table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+  .preview__doc :global(th),
+  .preview__doc :global(td) {
+    padding: var(--space-xs) 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  .preview__doc :global(th[scope='row']) {
+    width: 9em;
+    padding-right: var(--space-sm);
+    font-weight: 400;
+    color: var(--muted);
+  }
+  .preview__doc :global(.pv-group th) {
+    padding-top: var(--space-md);
+    font-weight: 600;
+    color: var(--text);
+  }
+  .preview__doc :global(td.is-empty) {
+    color: var(--muted);
+  }
+
+  .dock {
+    display: none;
+  }
+
+  /* ── 怎麼用、需求單要寫什麼 ── */
+  .how {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-lg);
+    border-top: 1px solid var(--line);
+  }
+  .how__item {
+    padding-top: var(--space-lg);
+  }
+  .how__label,
+  .why__label {
+    margin-bottom: var(--space-xs);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .how__text,
+  .why__text {
+    font-size: 15px;
+    color: var(--text-soft);
+  }
+  .why {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-lg);
+  }
+  .why__item {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--line);
+  }
+
+  /* ── 常見問題（與服務頁相同） ── */
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 32px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .faq__q {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .faq__a {
+    color: var(--text-soft);
+  }
+
+  @media (max-width: 1024px) {
+    .builder {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-xl);
+    }
+    .builder__side {
+      position: static;
+      max-height: none;
+      overflow: visible;
+    }
+    .dock {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: var(--z-sticky-nav);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-md);
+      padding: var(--space-sm) var(--gutter) calc(var(--space-sm) + env(safe-area-inset-bottom));
+      background: var(--bg-a90);
+      backdrop-filter: blur(14px) saturate(1.2);
+      -webkit-backdrop-filter: blur(14px) saturate(1.2);
+      border-top: 1px solid var(--line);
+    }
+    .dock__progress {
+      font-size: var(--text-xs);
+      color: var(--text-soft);
+      font-variant-numeric: tabular-nums;
+    }
+    .why {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .kinds__opts,
+    .how,
+    .why {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .faq__item {
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+  }
+</style>
+
+<script>
+  import { briefDocx, briefText, filenameOf, kindOf, progressOf } from '../lib/brief.mjs';
+  import { DOCX_MIME } from '../lib/docx.mjs';
+
+  type Option = { id: string; label: string; exclusive?: boolean };
+  type Question = { id: string; label: string; multi?: boolean; options: Option[] };
+  type Picks = Record<string, string[]>;
+
+  const root = document.querySelector<HTMLElement>('[data-brief]');
+  const configEl = document.getElementById('brief-config');
+
+  if (root && configEl) {
+    const config = JSON.parse(configEl.textContent ?? '{}');
+    const { lang, def, doc, ui, email, footerUrl } = config;
+    const kindIds: string[] = def.kinds.map((k: { id: string }) => k.id);
+    const requested = new URLSearchParams(location.search).get('kind');
+    const state = {
+      kind: requested && kindIds.includes(requested) ? requested : config.defaultKind,
+      picks: Object.fromEntries(kindIds.map((id) => [id, {} as Picks])) as Record<string, Picks>,
+    };
+
+    const $ = <T extends Element>(sel: string) => root.querySelector<T>(sel);
+    const tools = $<HTMLElement>('[data-tools]')!;
+    const progressEl = $<HTMLElement>('[data-progress]')!;
+    const progressShortEl = $<HTMLElement>('[data-progress-short]')!;
+    const previewEl = $<HTMLElement>('[data-preview]')!;
+    const mailEl = $<HTMLAnchorElement>('[data-mail]')!;
+    const copyBtn = $<HTMLButtonElement>('[data-copy]')!;
+
+    const questionOf = (kindId: string, qid: string): Question | undefined =>
+      kindOf(def, kindId)
+        .groups.flatMap((g: { questions: Question[] }) => g.questions)
+        .find((q: Question) => q.id === qid);
+
+    const today = () => {
+      const d = new Date();
+      const pad = (n: number) => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    const textFor = () => {
+      const args = { def, doc, kindId: state.kind, picks: state.picks[state.kind], date: today() };
+      return briefText(args);
+    };
+
+    function syncChips() {
+      for (const panel of root!.querySelectorAll<HTMLElement>('[data-panel]')) {
+        const picks = state.picks[panel.dataset.panel!];
+        for (const chip of panel.querySelectorAll<HTMLButtonElement>('.chip')) {
+          const on = (picks[chip.dataset.q!] ?? []).includes(chip.dataset.o!);
+          chip.setAttribute('aria-pressed', String(on));
+        }
+      }
+    }
+
+    function renderPreview() {
+      const kind = kindOf(def, state.kind);
+      const picks = state.picks[state.kind];
+      const title = document.createElement('p');
+      title.className = 'pv-title';
+      title.textContent = doc.title[kind.id];
+      const table = document.createElement('table');
+      const body = table.createTBody();
+      const row = (label: string, value: string) => {
+        const tr = body.insertRow();
+        const th = document.createElement('th');
+        th.scope = 'row';
+        th.textContent = label;
+        const td = document.createElement('td');
+        td.textContent = value || ui.empty;
+        if (!value) td.className = 'is-empty';
+        tr.append(th, td);
+      };
+      row(doc.kind, kind.name);
+      for (const g of kind.groups) {
+        const tr = body.insertRow();
+        tr.className = 'pv-group';
+        const th = document.createElement('th');
+        th.colSpan = 2;
+        th.textContent = g.label;
+        tr.append(th);
+        for (const q of g.questions as Question[]) {
+          const chosen = new Set(picks[q.id] ?? []);
+          row(
+            q.label,
+            q.options
+              .filter((o) => chosen.has(o.id))
+              .map((o) => o.label)
+              .join(doc.joiner),
+          );
+        }
+      }
+      previewEl.replaceChildren(title, table);
+    }
+
+    function render() {
+      for (const btn of root!.querySelectorAll<HTMLButtonElement>('[data-kind]')) {
+        btn.setAttribute('aria-pressed', String(btn.dataset.kind === state.kind));
+      }
+      for (const panel of root!.querySelectorAll<HTMLElement>('[data-panel]')) {
+        panel.hidden = panel.dataset.panel !== state.kind;
+      }
+      const { done, total } = progressOf(def, state.kind, state.picks[state.kind]);
+      progressEl.textContent = ui.progress.replace('{done}', String(done)).replace('{total}', String(total));
+      progressShortEl.textContent = progressEl.textContent;
+      renderPreview();
+      const kindName = kindOf(def, state.kind).name;
+      const subject = ui.mailSubject.replace('{kind}', kindName);
+      const body = [ui.mailIntro, '', ...ui.mailFields, '', textFor()].join('\n');
+      mailEl.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    root.addEventListener('click', (e) => {
+      const target = e.target as Element;
+      const kindBtn = target.closest<HTMLButtonElement>('[data-kind]');
+      if (kindBtn) {
+        state.kind = kindBtn.dataset.kind!;
+        render();
+        return;
+      }
+      const chip = target.closest<HTMLButtonElement>('.chip');
+      if (chip) {
+        const kindId = chip.closest<HTMLElement>('[data-panel]')!.dataset.panel!;
+        const q = questionOf(kindId, chip.dataset.q!);
+        if (!q) return;
+        const picks = state.picks[kindId];
+        const current = new Set(picks[q.id] ?? []);
+        const id = chip.dataset.o!;
+        const option = q.options.find((o) => o.id === id);
+        if (current.has(id)) current.delete(id);
+        else if (!q.multi || option?.exclusive) {
+          current.clear();
+          current.add(id);
+        } else {
+          for (const o of q.options) if (o.exclusive) current.delete(o.id);
+          current.add(id);
+        }
+        picks[q.id] = q.options.map((o) => o.id).filter((oid) => current.has(oid));
+        syncChips();
+        render();
+        return;
+      }
+      if (target.closest('[data-reset]')) {
+        state.picks[state.kind] = {};
+        syncChips();
+        render();
+        return;
+      }
+      if (target.closest('[data-download]')) {
+        const date = today();
+        const bytes = briefDocx({ lang, def, doc, kindId: state.kind, picks: state.picks[state.kind], date, footerUrl });
+        const url = URL.createObjectURL(new Blob([bytes], { type: DOCX_MIME }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filenameOf(doc, state.kind, date);
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 30_000);
+        return;
+      }
+      if (target.closest('[data-copy]')) copyText();
+    });
+
+    async function copyText() {
+      const text = textFor();
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch {
+        /* 舊瀏覽器與部分 App 內建瀏覽器沒有 Clipboard API：退回 textarea ＋ execCommand */
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.append(ta);
+        ta.select();
+        try {
+          ok = document.execCommand('copy');
+        } catch {
+          ok = false;
+        }
+        ta.remove();
+      }
+      copyBtn.textContent = ok ? ui.copied : ui.copyFailed;
+      setTimeout(() => (copyBtn.textContent = ui.copy), 2400);
+    }
+
+    /* LINE、Facebook、Instagram 等 App 的內建瀏覽器常擋檔案下載：提示改用一般瀏覽器 */
+    if (/\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/i.test(navigator.userAgent)) {
+      root.querySelector<HTMLElement>('[data-inapp]')!.hidden = false;
+    }
+
+    /* 底部的下載列：題目在畫面上、右側（窄螢幕時是下方）的輸出區不在畫面上時才出現；寬螢幕由 CSS 隱藏 */
+    const dock = $<HTMLElement>('[data-dock]')!;
+    const seen = { form: false, tools: false };
+    const watch = (el: Element, key: keyof typeof seen) =>
+      new IntersectionObserver(([entry]) => {
+        seen[key] = entry.isIntersecting;
+        dock.hidden = !(seen.form && !seen.tools);
+      }).observe(el);
+    watch($('.builder__form')!, 'form');
+    watch(tools, 'tools');
+
+    tools.hidden = false;
+    root.classList.add('is-ready');
+    render();
+  }
+</script>

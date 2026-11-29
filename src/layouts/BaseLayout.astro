@@ -352,7 +352,12 @@ const navCtaTone = currentSection === '' || currentSection === 'contact' ? 'btn-
             </ul>
           </div>
           <div>
-            <p class="ft__h">{dict.layout.footRelated}</p>
+            {/* 工具與相關計畫各只有一項，疊在同一欄（多開一欄的話，1280px 寬時品牌名會被擠到換行） */}
+            <p class="ft__h">{dict.layout.footTools}</p>
+            <ul class="ft__list">
+              <li><a href={routes.tool('brief')}>{dict.layout.briefLink}</a></li>
+            </ul>
+            <p class="ft__h ft__h--next">{dict.layout.footRelated}</p>
             <ul class="ft__list">
               <li>
                 <a href={SITE.directory.url} hreflang={lang === 'ja' ? 'zh-Hant-TW' : undefined}>{SITE.directory.name}{dict.layout.directoryNote} <Icon name="external" size={14} /></a>
@@ -535,6 +540,9 @@ const navCtaTone = currentSection === '' || currentSection === 'contact' ? 'btn-
       .ft__list {
         display: grid;
         gap: var(--space-xs);
+      }
+      .ft__h--next {
+        margin-top: var(--space-xl);
       }
       .ft a {
         transition: color 0.2s;

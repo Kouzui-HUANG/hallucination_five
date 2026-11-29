@@ -12,7 +12,7 @@ import Icon from '../components/Icon.astro';
 import { SERVICES } from '../data/services.mjs';
 import { SERVICES_JA } from '../data/services.ja.mjs';
 import { SITE, absRoutes } from '../data/site';
-import { LANG_META, absRoutesFor, langOf, t } from '../i18n';
+import { LANG_META, absRoutesFor, langOf, routesFor, t } from '../i18n';
 
 const lang = langOf(Astro.url);
 const copy = t(lang).contact;
@@ -88,9 +88,12 @@ const contactSchema = {
   <section class="section section--tight" aria-labelledby="tips-title">
     <div class="container tips-grid">
       <SectionHead title={copy.tipsTitle} id="tips-title" />
-      <ul class="tips">
-        {copy.tips.map((tip) => <li><b>{tip.label}</b>{tip.text}</li>)}
-      </ul>
+      <div>
+        <ul class="tips">
+          {copy.tips.map((tip) => <li><b>{tip.label}</b>{tip.text}</li>)}
+        </ul>
+        <p class="brief-note">{copy.briefNote.before}<a href={routesFor(lang).tool('brief')}>{copy.briefNote.link}</a>{copy.briefNote.after}</p>
+      </div>
     </div>
   </section>
 </BaseLayout>
@@ -166,6 +169,20 @@ const contactSchema = {
   }
   .tips {
     border-top: 1px solid var(--line);
+  }
+  .brief-note {
+    margin-top: 20px;
+    font-size: 15px;
+    color: var(--text-soft);
+  }
+  .brief-note a {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--text-a35);
+    text-underline-offset: 4px;
+  }
+  .brief-note a:hover {
+    text-decoration-color: var(--accent);
   }
   .tips li {
     display: grid;
