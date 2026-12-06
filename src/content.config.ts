@@ -55,6 +55,8 @@ const works = defineCollection({
           )
           .default([]),
         client: z.string().optional(),
+        /** 客戶官網或該案的專頁；作品頁的「客戶」會連過去 */
+        clientUrl: z.string().url().optional(),
         platform: z.string().optional(),
         tools: z.array(z.string()).default([]),
         synopsis: z.string(),

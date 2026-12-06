@@ -10,4 +10,5 @@ export const CLIENTS = [
   { name: '超美型寵物工作坊', approved: false },
   { name: '台灣藝術家法國沙龍學會', approved: false },
   { name: '古寶無患子', approved: false },
+  { name: '亞昕集團', approved: false },
 ];

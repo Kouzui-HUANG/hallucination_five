@@ -32,7 +32,7 @@ export async function getStaticPaths() {
 
 const { work } = Astro.props as { work: Work };
 const { works, teamById } = await getSiteData();
-const { title, slug, category, year, releasedAt, durationSec, episodes, videoUrl, thumb, synopsis, credits, client, platform, tools, awards } =
+const { title, slug, category, year, releasedAt, durationSec, episodes, videoUrl, thumb, synopsis, credits, client, clientUrl, platform, tools, awards } =
   work.data;
 
 const directors = directorsOf(work, teamById);
@@ -61,12 +61,12 @@ const creditRows = credits.map((c) => {
   };
 });
 
-const facts = [
+const facts: { label: string; value: string; mono?: boolean; href?: string }[] = [
   { label: '類別', value: label },
   { label: '發表', value: fmtDate(releasedAt), mono: true },
   ...(episodes ? [{ label: '集數', value: `全 ${episodes} 集` }] : []),
   ...(duration ? [{ label: episodes ? '本集片長' : '片長', value: duration, mono: true }] : []),
-  ...(client ? [{ label: '客戶', value: client }] : []),
+  ...(client ? [{ label: '客戶', value: client, href: clientUrl }] : []),
   ...(platform ? [{ label: '平台', value: platform }] : []),
   ...(tools.length ? [{ label: '主要工具', value: tools.join('、') }] : []),
 ];
@@ -168,7 +168,16 @@ const videoSchema = {
             facts.map((f) => (
               <div class="data-grid__cell">
                 <dt class="data-grid__label">{f.label}</dt>
-                <dd class:list={['data-grid__value', f.mono && 'data-grid__value--mono']}>{f.value}</dd>
+                <dd class:list={['data-grid__value', f.mono && 'data-grid__value--mono']}>
+                  {f.href ? (
+                    <a class="facts__link" href={f.href} target="_blank" rel="noopener noreferrer">
+                      {f.value}
+                      <Icon name="external" size={14} />
+                    </a>
+                  ) : (
+                    f.value
+                  )}
+                </dd>
               </div>
             ))
           }
@@ -257,6 +266,12 @@ const videoSchema = {
   .facts {
     align-self: start;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .facts__link {
+    transition: color var(--dur-short);
+  }
+  .facts__link:hover {
+    color: var(--accent);
   }
   @media (max-width: 900px) {
     .work-body {
