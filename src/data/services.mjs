@@ -4,6 +4,7 @@
  * 寫成 .mjs 是因為 astro.config.mjs 的 llms.txt 與 sitemap 也要讀（純 Node，不能 import TS）。
  * categories：服務頁「相關作品」帶出的作品類別（對應 src/data/categories.ts）。
  * faq：服務頁的常見問題，同時輸出 FAQPage JSON-LD。措辭上線前請兩位創辦人確認，必要時請律師看過。
+ * heading：服務頁的 h1（選填，沒填用 name）。name 是選單、頁尾與麵包屑用的短名，h1 多帶「AI」讓搜尋對得上。
  */
 
 /**
@@ -11,6 +12,7 @@
  * @typedef {{ title: string, body: string }} Deliverable
  * @typedef {{
  *   slug: string, no: string, name: string, nameEn: string,
+ *   heading?: string,
  *   summary: string, forWho: string, lead: string,
  *   seoTitle: string, description: string,
  *   categories: string[], deliverables: Deliverable[], faq: Faq[]
@@ -24,13 +26,14 @@ export const SERVICES = [
     no: '01',
     name: '商業影片製作',
     nameEn: 'Commercial',
+    heading: 'AI 商業影片製作',
     summary: '廣告、品牌形象片、產品 PV、展覽與活動宣傳、MV',
     forWho: '品牌主、廣告代理商、展覽與活動主辦',
     lead:
       '從一支 15 秒的社群廣告，到展覽的宣傳片與品牌 MV。我們先確認這支影片要對誰說什麼，再決定哪些畫面交給 AI、哪些需要實拍或既有素材。',
     seoTitle: 'AI 廣告與商業影片製作',
     description:
-      '幻五映像承接 AI 廣告、品牌形象片、產品 PV、展覽宣傳片與 MV 製作。先寫故事、再做設定，依投放平台交付各種比例與秒數版本。',
+      '幻五映像承接 AI 廣告、品牌形象片、產品 PV、展覽宣傳片與 MV 製作，可以整案外包，也可以依現有腳本製作。先寫故事、再做設定，依投放平台交付各種比例與秒數版本。',
     categories: ['commercial', 'mv'],
     deliverables: [
       {
@@ -54,6 +57,10 @@ export const SERVICES = [
       {
         q: 'AI 廣告製作費用多少？',
         a: '最常見的規格是一支 30 秒左右的社群廣告，NT$8,000 起（未稅），已包含 AI 配音、配樂與字卡剪輯。實際報價依用途與執行團隊的資歷而不同；洽詢時告訴我們用途、片長與上線日期，我們會提供報價與時程。',
+      },
+      {
+        q: 'AI 廣告可以整案外包嗎？',
+        a: '可以。整案外包從需求訪談、腳本與分鏡、角色與場景設定、生成到剪輯配樂一次完成；已經有腳本或分鏡的話，也可以從設定與生成接手。',
       },
       {
         q: '哪些項目會另外計費？',
@@ -122,6 +129,7 @@ export const SERVICES = [
     no: '02',
     name: '短劇與影集',
     nameEn: 'Series & Short Drama',
+    heading: 'AI 短劇與影集製作',
     summary: '平台短劇委製、影集與短片、原創 IP 共同開發、主題曲 MV',
     forWho: '短劇平台、製片公司、IP 方',
     lead:

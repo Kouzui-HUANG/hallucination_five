@@ -36,7 +36,7 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 
 ### 頁面
 
-建置後共 44 個頁面加上 404（繁中 29 頁、日文 15 頁）：
+建置後共 46 個頁面加上 404（繁中 30 頁、日文 16 頁）：
 
 | 路由 | 內容 |
 |---|---|
@@ -44,7 +44,8 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 | `/works/` | 全部作品，依發表日新到舊，可依類別篩選（沒有 JS 時全部顯示） |
 | `/works/<slug>/` | 作品頁：影片、片長、導演、製作名單、客戶（有 `clientUrl` 時連到對方網站）、使用工具、獲獎（13 頁） |
 | `/services/` | 服務總覽與製作流程 |
-| `/services/<slug>/` | 單項服務：適合誰、交付內容、相關作品（商業、短劇）或課程（內訓）、常見問題（4 頁） |
+| `/services/<slug>/` | 單項服務：適合誰、交付內容、相關作品（商業、短劇）或課程（內訓）、常見問題（4 頁）。h1 用 `heading`（商業、短劇帶「AI」），選單與頁尾用較短的 `name` |
+| `/ai-video-production/` | AI 影片製作外包（有日文版「AI動画制作の外注」）：對應「AI 影片製作外包」這組搜尋詞的專頁。適合與不適合 AI 的影片、自己做／接案者／製作團隊比較、外包流程、費用與交期、著作權與 AI 標示、挑團隊的問題、委託案例（有客戶或平台的作品）、常見問題；schema 是 Service（含起價 Offer）＋ FAQPage。版面在 `src/views/OutsourcingPage.astro`，字串在 i18n 的 `outsourcing`。費用、時程與條款跟 `services.mjs` 的常見問題同一套說法，改一邊要同步另一邊。入口：頁尾服務欄、服務總覽導言下方、商業與短劇服務頁的常見問題標頭、需求單頁 |
 | `/process/script/` | 製作流程 FRAME 02「腳本與分鏡」的方法頁（有日文版）：用流程圖說明四個自研 AI 代理（編劇、片名企劃、分鏡、提示詞）怎麼從一句點子寫到影片提示詞，以及中間的人工確認點。版面在 `src/views/ProcessScriptPage.astro`，字串在 i18n 的 `processScript`。流程圖是內部工作流程的簡化版，刻意不寫 skill 名稱、知識庫、審稿關卡清單與提示詞格式；原始的完整流程圖不放進 repo |
 | `/process/previs/` | 製作流程 FRAME 03「3D 動態預演」的實際範例：預演與成片同步播放、怎麼做的、四個鏡頭的站位對照。影片在 `public/media/previs/`，劇照在 `src/assets/process/previs/`；流程條上有 `href` 的步驟會出現「看實際範例」連結 |
 | `/process/design/` | 製作流程 FRAME 04「角色與場景設定」的方法頁（有日文版），主旨是「角色資產不是一張圖片」：以照片為準建立人物的 3D 模型（照片擬合四格與誤差）→ 用模型做多角度設定圖（有無模型兩組對照、側臉輪廓實測）→ 用設定圖生成影片。版面在 `src/views/ProcessDesignPage.astro`，量測數字也在這個檔案，字串在 i18n 的 `processDesign`。原圖裡的中文標籤與數字說明已裁掉、改用 HTML，日文頁才能翻譯；圖片在 `src/assets/process/design/`，影片在 `public/media/design/` |
@@ -58,7 +59,7 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 
 ### 日文版（`/ja/`）
 
-`/ja/`、`/ja/works/`、`/ja/services/`、`/ja/services/<slug>/`、`/ja/process/script/`、`/ja/process/design/`、`/ja/about/`、`/ja/team/<slug>/`、`/ja/contact/`、`/ja/privacy/`、`/ja/tools/brief/`，共 15 頁（設計文件 §2-1）。
+`/ja/`、`/ja/works/`、`/ja/services/`、`/ja/services/<slug>/`、`/ja/process/script/`、`/ja/process/design/`、`/ja/about/`、`/ja/team/<slug>/`、`/ja/contact/`、`/ja/privacy/`、`/ja/tools/brief/`、`/ja/ai-video-production/`，共 16 頁（設計文件 §2-1）。
 
 **2026-11-16 起，新增的頁面與內容一律同時做日文版**：版面寫成 `src/views/` 的共用 view，字串放進 `zh-Hant.mjs` 與 `ja.mjs` 的同一個鍵（`npm run check` 會擋缺漏），再在 `src/i18n/index.ts` 的 `JA_PAGES` 登記路徑。
 
@@ -162,6 +163,7 @@ Astro 6 靜態站，內容寫在 Markdown 與資料檔裡，push 到 `main` 就�
 - **sitemap**：`@astrojs/sitemap` 產生，`<lastmod>` 依內容計算：作品頁用發表日、創辦人頁用 `updatedAt`、其他頁用對應檔案的 git 最後提交日。`noindex` 的頁面自動排除
 - **llms.txt**：建置時產生 `llms.txt`（目錄）、`llms-full.txt`（全文）、`llms-ctx.txt`（XML），頁面清單在 `src/data/llms-pages.mjs`
 - **robots.txt**：明確允許 GPTBot、ClaudeBot、PerplexityBot、Google-Extended 等 AI 爬蟲，讓有人問 AI「台灣有哪些 AI 廣告製作公司」時被引用
+- **「AI 影片製作外包」**（2026-12-09）：專頁 `/ai-video-production/` 承接「外包、委託、找誰做」的搜尋，`/services/commercial/` 維持對應「AI 廣告製作」，兩頁不搶同一組詞。首頁標題改成「AI 影片製作：廣告、MV 與短劇」；日文版補上「AI動画」「外注」（原本全站只寫「AI映像」）。成效只能看 Search Console（本站沒有分析工具）
 
 ---
 
@@ -255,6 +257,7 @@ npm run brand-assets  # 重新產生 favicon、logo.png、og-default.png
 | 合作夥伴（客戶同意後才把 `approved` 改成 `true`） | `src/data/clients.mjs` |
 | 公司名稱、統一編號、信箱、洽詢表單、社群帳號 | `src/data/site.ts` 的 `SITE` 與 `COMPANY`（日文表單 `contactFormUrlJa`） |
 | 各頁的標題、導言、首頁的數字區、關於頁的沿革與「我們相信的事」、聯絡頁與隱私權政策 | `src/i18n/zh-Hant.mjs`，日文同一個鍵在 `src/i18n/ja.mjs` |
+| AI 影片製作外包頁（`/ai-video-production/`）的文案 | `src/i18n/zh-Hant.mjs` 與 `ja.mjs` 的 `outsourcing`；價格與條款改了要同步 `services.mjs`、`services.ja.mjs` |
 | 獎項名稱與名次的日文 | `src/i18n/ja.mjs` 的 `AWARDS_JA` |
 
 ### 新增一件作品

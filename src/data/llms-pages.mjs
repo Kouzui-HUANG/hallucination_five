@@ -86,11 +86,18 @@ export const SECTIONS = [
   },
   {
     heading: '服務',
-    pages: idx.services.map((s) => ({
-      path: `/services/${s.slug}/`,
-      title: s.name,
-      note: s.summary,
-    })),
+    pages: [
+      ...idx.services.map((s) => ({
+        path: `/services/${s.slug}/`,
+        title: s.name,
+        note: s.summary,
+      })),
+      {
+        path: '/ai-video-production/',
+        title: 'AI 影片製作外包',
+        note: '外包 AI 廣告、MV 或短劇前要知道的事：適合與不適合 AI 的影片、外包流程、費用與交期（30 秒社群廣告 NT$8,000 起）、著作權與 AI 標示、怎麼挑選製作團隊',
+      },
+    ],
   },
   {
     heading: '製作方法',
@@ -152,6 +159,12 @@ export const SECTIONS = [
         path: '/ja/process/design/',
         title: 'キャラクターアセット',
         note: 'キャラクターアセットは一枚の画像ではない：写真をもとに人物の3Dモデルを作り、モデルから多角度の設定画と映像を作るワークフロー。横顔の輪郭の実測つき（平均偏差 0.98 mm から 0.58 mm）',
+        optional: true,
+      },
+      {
+        path: '/ja/ai-video-production/',
+        title: 'AI動画制作の外注ガイド',
+        note: 'AI広告、MV、ショートドラマの制作を外注する前に知っておきたいこと：AIに向いている映像、外注の流れ、費用と納期（30秒のSNS広告 NT$8,000〜）、著作権とAI表示、制作チームの選び方',
         optional: true,
       },
       {

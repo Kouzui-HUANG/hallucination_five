@@ -189,8 +189,8 @@ const footerServices = (lang === 'ja' ? SERVICES_JA : SERVICES).map((s) => ({ la
 const currentYear = new Date(Date.now() + 8 * 3600 * 1000).getUTCFullYear();
 
 /* 目前所在的主分區（nav 高亮；/team/ 歸在「關於」） */
-/* /team/ 歸在「關於」、/process/（製作流程方法頁）歸在「服務」 */
-const sectionAlias: Record<string, string> = { team: 'about', process: 'services' };
+/* /team/ 歸在「關於」、/process/（製作流程方法頁）與 /ai-video-production/（外包須知）歸在「服務」 */
+const sectionAlias: Record<string, string> = { team: 'about', process: 'services', 'ai-video-production': 'services' };
 const navLabel = (navHref: string) => dict.layout.nav[navHref.replace(/\//g, '') as keyof typeof dict.layout.nav];
 const firstSegment = pathSegments[0] ?? '';
 const currentSection = sectionAlias[firstSegment] ?? firstSegment;
@@ -340,6 +340,7 @@ const navCtaTone = currentSection === '' || currentSection === 'contact' ? 'btn-
             <p class="ft__h">{dict.layout.footServices}</p>
             <ul class="ft__list">
               {footerServices.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+              <li><a href={routes.outsourcing()}>{dict.layout.outsourcingLink}</a></li>
             </ul>
           </div>
           <div>

@@ -220,7 +220,7 @@ const schemas = [
 
   <section class="section section--tight" aria-labelledby="why-title">
     <div class="container">
-      <SectionHead title={copy.whyTitle} id="why-title" />
+      <SectionHead title={copy.whyTitle} id="why-title" link={{ href: routes.outsourcing(), label: t(lang).layout.outsourcingLink }} />
       <ul class="why">
         {
           copy.why.map((w) => (

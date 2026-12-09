@@ -56,6 +56,7 @@ const JA_PAGES = [
   /^\/process\/script\/$/,
   /^\/process\/design\/$/,
   /^\/tools\/brief\/$/,
+  /^\/ai-video-production\/$/,
 ];
 
 export function hasJa(path: string): boolean {
@@ -84,6 +85,8 @@ export function routesFor(lang: Lang) {
     privacy: () => L('/privacy/'),
     /** 工具頁（/tools/<slug>/），一律有日文版 */
     tool: (slug: string) => L(`/tools/${slug}/`),
+    /** AI 影片製作外包（/ai-video-production/）：外包須知與報價摘要，有日文版 */
+    outsourcing: () => L('/ai-video-production/'),
   };
 }
 
@@ -102,6 +105,7 @@ export function absRoutesFor(lang: Lang) {
     contact: () => A('/contact/'),
     privacy: () => A('/privacy/'),
     tool: (slug: string) => A(`/tools/${slug}/`),
+    outsourcing: () => A('/ai-video-production/'),
   };
 }
 

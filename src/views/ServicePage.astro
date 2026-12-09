@@ -86,7 +86,7 @@ const faqSchema = {
   ]}
 >
   <PageHead
-    title={service.name}
+    title={service.heading ?? service.name}
     lead={service.lead}
     crumbs={[{ label: dict.crumbs.services, href: routes.services() }, { label: service.name }]}
   >
@@ -171,7 +171,11 @@ const faqSchema = {
 
   <section class="section section--tight" aria-labelledby="faq-title">
     <div class="container">
-      <SectionHead title={copy.faqTitle} id="faq-title" />
+      <SectionHead
+        title={copy.faqTitle}
+        id="faq-title"
+        link={showProcess ? { href: routes.outsourcing(), label: dict.layout.outsourcingLink } : undefined}
+      />
       <div class="faq">
         {
           service.faq.map((f) => (

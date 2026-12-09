@@ -264,6 +264,7 @@ const STATIC_PAGES = [
   ['/process/script/', ['src/views/ProcessScriptPage.astro']],
   ['/process/design/', ['src/views/ProcessDesignPage.astro']],
   ['/tools/brief/', ['src/views/BriefPage.astro', 'src/data/brief.mjs', 'src/data/brief.ja.mjs']],
+  ['/ai-video-production/', ['src/views/OutsourcingPage.astro']],
 ];
 const ZH_ONLY_PAGES = [['/process/previs/', ['src/pages/process/previs.astro']]];
 

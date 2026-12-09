@@ -1,0 +1,521 @@
+---
+/**
+ * AI 影片製作外包（/ai-video-production/ 與 /ja/ai-video-production/ 共用）
+ * 給正在考慮外包的人：適合與不適合 → 三種做法比較 → 外包流程 → 費用與交期 → 權利 → 挑團隊 → 委託案例 → 常見問題 → CTA
+ * 費用、時程與條款跟 data/services.mjs 的常見問題同一套說法，字串在 i18n 的 outsourcing。
+ * schema：Service（含起價 Offer）＋ FAQPage
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
+import SectionHead from '../components/SectionHead.astro';
+import DevCard from '../components/DevCard.astro';
+import CtaBand from '../components/CtaBand.astro';
+import { SERVICES } from '../data/services.mjs';
+import { SERVICES_JA } from '../data/services.ja.mjs';
+import { getSiteData } from '../data/queries';
+import { SITE, absRoutes as absIds } from '../data/site';
+import { LANG_META, absRoutesFor, langOf, routesFor, t } from '../i18n';
+
+const lang = langOf(Astro.url);
+const dict = t(lang);
+const copy = dict.outsourcing;
+const routes = routesFor(lang);
+const absRoutes = absRoutesFor(lang);
+const services = lang === 'ja' ? SERVICES_JA : SERVICES;
+const serviceName = (slug: string) => services.find((s) => s.slug === slug)!.name;
+const pageUrl = absRoutes.outsourcing();
+
+/* 委託案例：有客戶或委製平台的作品（自製作品不列） */
+const { works } = await getSiteData();
+const cases = works.filter((w) => w.data.client || w.data.platform);
+
+/* 步驟與限制後面的連結：需求單產生器與方法頁 */
+const stepHref: Record<string, string> = {
+  brief: routes.tool('brief'),
+  script: routes.process('script'),
+  design: routes.process('design'),
+};
+const stepLabel = copy.stepLinks as Record<string, string>;
+
+const serviceSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  '@id': `${pageUrl}#service`,
+  name: copy.title,
+  serviceType: copy.schemaServiceType,
+  description: copy.description,
+  url: pageUrl,
+  provider: { '@id': absIds.organizationId() },
+  areaServed: [
+    { '@type': 'Country', name: 'Taiwan' },
+    { '@type': 'Country', name: 'Japan' },
+  ],
+  availableLanguage: ['zh-Hant', 'ja'],
+  offers: {
+    '@type': 'Offer',
+    description: copy.offerDescription,
+    priceSpecification: {
+      '@type': 'PriceSpecification',
+      minPrice: 8000,
+      priceCurrency: 'TWD',
+      valueAddedTaxIncluded: false,
+    },
+  },
+  ...(lang === 'ja' ? { inLanguage: LANG_META.ja.hreflang } : {}),
+};
+
+const faqSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  ...(lang === 'ja' ? { inLanguage: LANG_META.ja.hreflang } : {}),
+  mainEntity: copy.faq.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={copy.title}
+  seoTitle={copy.seoTitle}
+  description={copy.description}
+  schemas={[serviceSchema, faqSchema]}
+  breadcrumbs={[
+    { name: dict.crumbs.services, item: absRoutes.services() },
+    { name: copy.title, item: pageUrl },
+  ]}
+>
+  <PageHead
+    title={copy.title}
+    meta={copy.meta}
+    lead={copy.lead}
+    crumbs={[{ label: dict.crumbs.services, href: routes.services() }, { label: copy.title }]}
+  />
+
+  <section class="section" aria-labelledby="fit-title">
+    <div class="container">
+      <SectionHead title={copy.fitTitle} id="fit-title" />
+      <ul class="cells">
+        {
+          copy.fit.map((f) => (
+            <li class="cell">
+              <h3 class="cell__label">{f.label}</h3>
+              <p class="cell__text">{f.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+      <p class="note">
+        {copy.fitMore.before}<a href={routes.service('commercial')}>{serviceName('commercial')}</a>{copy.fitMore.and}<a
+          href={routes.service('series')}>{serviceName('series')}</a
+        >{copy.fitMore.after}
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="limits-title">
+    <div class="container">
+      <SectionHead title={copy.limitsTitle} id="limits-title" />
+      <dl class="rows">
+        {
+          copy.limits.map((l) => (
+            <div class="row">
+              <dt class="row__label">{l.label}</dt>
+              <dd class="row__text">
+                {l.text}
+                {l.link === 'previs' && (
+                  <>
+                    {' '}
+                    <a class="inline-link" href={routes.process('previs')} hreflang={lang === 'ja' ? 'zh-Hant-TW' : undefined}>
+                      {dict.process.link}
+                    </a>
+                  </>
+                )}
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="compare-title">
+    <div class="container">
+      <SectionHead title={copy.compareTitle} id="compare-title" />
+      <p class="sec-lead">{copy.compareLead}</p>
+      <table class="table compare">
+        <thead>
+          <tr>
+            <th scope="col">{copy.compareHead.way}</th>
+            <th scope="col">{copy.compareHead.fit}</th>
+            <th scope="col">{copy.compareHead.watch}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            copy.compare.map((c) => (
+              <tr>
+                <th scope="row">{c.way}</th>
+                <td data-label={copy.compareHead.fit}>{c.fit}</td>
+                <td data-label={copy.compareHead.watch}>{c.watch}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="note">
+        {copy.trainingNote.before}<a href={routes.service('training')}>{serviceName('training')}</a>{copy.trainingNote.after}
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="steps-title">
+    <div class="container">
+      <SectionHead title={copy.stepsTitle} id="steps-title" />
+      <p class="sec-lead">{copy.stepsLead}</p>
+      <ol class="steps">
+        {
+          copy.steps.map((s, i) => (
+            <li class="step">
+              <span class="step__no num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <h3 class="step__label">{s.label}</h3>
+              <p class="step__text">{s.text}</p>
+              {s.link && stepHref[s.link] && (
+                <a class="inline-link step__link" href={stepHref[s.link]}>
+                  {stepLabel[s.link]}
+                </a>
+              )}
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="price-title">
+    <div class="container">
+      <SectionHead title={copy.priceTitle} id="price-title" />
+      <p class="sec-lead">{copy.priceLead}</p>
+      <table class="table prices">
+        <thead>
+          <tr>
+            <th scope="col">{copy.priceHead.item}</th>
+            <th scope="col">{copy.priceHead.price}</th>
+            <th scope="col">{copy.priceHead.time}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            copy.prices.map((p) => (
+              <tr>
+                <th scope="row">{p.item}</th>
+                <td data-label={copy.priceHead.price}>{p.price}</td>
+                <td data-label={copy.priceHead.time}>{p.time}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p class="note">{copy.priceNote}</p>
+      <h3 class="extras__title">{copy.extrasTitle}</h3>
+      <ul class="extras">
+        {copy.extras.map((e) => <li>{e}</li>)}
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="rights-title">
+    <div class="container">
+      <SectionHead title={copy.rightsTitle} id="rights-title" />
+      <dl class="rows">
+        {
+          copy.rights.map((r) => (
+            <div class="row">
+              <dt class="row__label">{r.label}</dt>
+              <dd class="row__text">{r.text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+  </section>
+
+  <section class="section section--tight" aria-labelledby="checklist-title">
+    <div class="container">
+      <SectionHead title={copy.checklistTitle} id="checklist-title" />
+      <ul class="cells">
+        {
+          copy.checklist.map((c) => (
+            <li class="cell">
+              <h3 class="cell__label">{c.label}</h3>
+              <p class="cell__text">{c.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  {
+    cases.length > 0 && (
+      <section class="section section--tight" aria-labelledby="cases-title">
+        <div class="container">
+          <SectionHead title={copy.casesTitle} id="cases-title" link={{ href: routes.works(), label: copy.casesAll }} />
+          <div class="dev-grid">
+            {cases.map((w) => (
+              <DevCard work={w} />
+            ))}
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section section--tight" aria-labelledby="faq-title">
+    <div class="container">
+      <SectionHead title={copy.faqTitle} id="faq-title" />
+      <div class="faq">
+        {
+          copy.faq.map((f) => (
+            <div class="faq__item">
+              <h3 class="faq__q">{f.q}</h3>
+              <p class="faq__a">{f.a}</p>
+            </div>
+          ))
+        }
+      </div>
+      <p class="note">{dict.service.faqNote.before}<a href={`mailto:${SITE.email}`}>{SITE.email}</a>{dict.service.faqNote.after}</p>
+    </div>
+  </section>
+
+  <CtaBand service="commercial" secondary={{ label: dict.service.briefCta, href: routes.tool('brief') }} />
+</BaseLayout>
+
+<style>
+  .sec-lead {
+    max-width: 40em;
+    margin: calc(var(--space-lg) * -1) 0 var(--space-xl);
+    color: var(--text-soft);
+  }
+  .note {
+    margin-top: 20px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .note a,
+  .inline-link {
+    color: var(--text);
+    text-decoration: underline;
+    text-decoration-color: var(--text-a35);
+    text-underline-offset: 5px;
+    transition: text-decoration-color var(--dur-short);
+  }
+  .note a:hover,
+  .inline-link:hover {
+    text-decoration-color: var(--accent);
+  }
+
+  /* ── 格狀清單（適合的影片、挑團隊） ── */
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-xl) var(--space-lg);
+  }
+  .cell {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--line);
+  }
+  .cell__label {
+    margin-bottom: var(--space-xs);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .cell__text {
+    font-size: 15px;
+    color: var(--text-soft);
+  }
+
+  /* ── 左標右文（限制、權利；與服務頁的常見問題同一個比例） ── */
+  .rows {
+    border-top: 1px solid var(--line);
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 32px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .row__label {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .row__text {
+    color: var(--text-soft);
+  }
+
+  /* ── 表格（三種做法、費用與交期） ── */
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    border-top: 1px solid var(--line);
+  }
+  .table th,
+  .table td {
+    padding: 20px var(--space-md) 20px 0;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  .table thead th {
+    padding-top: var(--space-sm);
+    padding-bottom: var(--space-sm);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--muted);
+  }
+  .table tbody th {
+    font-weight: 600;
+  }
+  .table td {
+    color: var(--text-soft);
+  }
+  .compare th[scope='row'] {
+    width: 22%;
+  }
+  .compare td {
+    width: 39%;
+  }
+  .prices th[scope='row'] {
+    width: 30%;
+  }
+  .prices td:last-child {
+    width: 25%;
+  }
+
+  /* ── 外包流程 ── */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+  }
+  .step {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    padding: 28px 28px 32px;
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .step__no {
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .step__label {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.5;
+  }
+  .step__text {
+    font-size: 15px;
+    color: var(--text-soft);
+  }
+  .step__link {
+    margin-top: auto;
+    padding-top: var(--space-sm);
+    font-size: 14px;
+  }
+
+  .extras__title {
+    margin-top: var(--space-xl);
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .extras {
+    margin-top: var(--space-sm);
+    padding-left: 1.2em;
+    list-style: disc;
+    color: var(--text-soft);
+  }
+  .extras li + li {
+    margin-top: var(--space-2xs);
+  }
+
+  /* ── 常見問題（與服務頁相同） ── */
+  .faq {
+    border-top: 1px solid var(--line);
+  }
+  .faq__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    gap: 32px;
+    padding: 28px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .faq__q {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.6;
+  }
+  .faq__a {
+    color: var(--text-soft);
+  }
+
+  @media (max-width: 1024px) {
+    .cells,
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 900px) {
+    .row,
+    .faq__item {
+      grid-template-columns: 1fr;
+      gap: var(--space-sm);
+    }
+  }
+  @media (max-width: 640px) {
+    .cells,
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .step {
+      padding: var(--space-lg) 20px 28px;
+    }
+    /* 表格在窄螢幕改成一列一張卡：欄名用 data-label 補在內容前 */
+    .table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .table tr {
+      display: block;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .table th,
+    .table td {
+      display: block;
+      width: auto !important;
+      padding: 0;
+      border: 0;
+    }
+    .table tbody th {
+      margin-bottom: var(--space-xs);
+    }
+    .table td + td {
+      margin-top: var(--space-xs);
+    }
+    .table td::before {
+      content: attr(data-label) '：';
+      color: var(--muted);
+    }
+  }
+</style>
